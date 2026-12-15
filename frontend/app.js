@@ -1,13 +1,47 @@
 let currentUserId = 1;
 let currentCategory = "Все";
 let searchQuery = "";
+let loadedItemsMap = {};
 
 const userSelect = document.getElementById("currentUserSelect");
 const itemsGrid = document.getElementById("itemsGrid");
 const feedView = document.getElementById("feedView");
 const profileView = document.getElementById("profileView");
 
+async function uploadSelectedFile(fileInput) {
+  if (!fileInput.files || !fileInput.files.length) return null;
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    alert("Не удалось загрузить фото. Выберите JPG, PNG или WEBP.");
+    return null;
+  }
+  const data = await res.json();
+  return data.url;
+}
+
+function bindPreview(fileInputId, previewImgId) {
+  const input = document.getElementById(fileInputId);
+  const preview = document.getElementById(previewImgId);
+  input.addEventListener("change", () => {
+    if (input.files && input.files[0]) {
+      preview.src = URL.createObjectURL(input.files[0]);
+      preview.classList.remove("hidden");
+    } else {
+      preview.classList.add("hidden");
+    }
+  });
+}
+
 async function init() {
+  bindPreview("itemFile", "addPreview");
+  bindPreview("editItemFile", "editPreview");
+
   const res = await fetch("/api/users");
   const users = await res.json();
   userSelect.innerHTML = users
@@ -27,6 +61,9 @@ async function loadItems() {
   });
   const res = await fetch(`/api/items?${params.toString()}`);
   const items = await res.json();
+  items.forEach((item) => {
+    loadedItemsMap[item.id] = item;
+  });
   renderCards(items, itemsGrid, true);
 }
 
@@ -38,7 +75,21 @@ function renderCards(items, container, showActions = true) {
 
   container.innerHTML = items
     .map((item) => {
+      loadedItemsMap[item.id] = item;
       const isMine = item.owner_id === currentUserId;
+
+      let footerAction = "";
+      if (isMine) {
+        footerAction = `
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline" style="padding:6px 10px;" onclick="openEditModal(${item.id})" title="Редактировать">✏️</button>
+            <button class="btn btn-outline" style="padding:6px 10px;" onclick="deleteItem(${item.id})" title="Удалить">🗑️</button>
+          </div>
+        `;
+      } else if (showActions) {
+        footerAction = `<button class="btn btn-primary" onclick="openSwapModal(${item.id}, '${item.title.replace(/'/g, "\\'")}')">Обменять</button>`;
+      }
+
       return `
         <article class="card">
           <div class="card-img-wrap">
@@ -67,17 +118,47 @@ function renderCards(items, container, showActions = true) {
                 <strong>${item.full_name}</strong><br />
                 📍 ${item.district}
               </div>
-              ${
-                showActions && !isMine
-                  ? `<button class="btn btn-primary" onclick="openSwapModal(${item.id}, '${item.title.replace(/'/g, "\\'")}')">Обменять</button>`
-                  : `<span class="tag">${isMine ? "Ваша вещь" : ""}</span>`
-              }
+              ${footerAction}
             </div>
           </div>
         </article>
       `;
     })
     .join("");
+}
+
+function openEditModal(itemId) {
+  const item = loadedItemsMap[itemId];
+  if (!item) return;
+
+  document.getElementById("editItemId").value = item.id;
+  document.getElementById("editItemTitle").value = item.title;
+  document.getElementById("editItemDesc").value = item.description;
+  document.getElementById("editItemCategory").value = item.category;
+  document.getElementById("editItemCondition").value = item.condition;
+  document.getElementById("editItemAge").value = item.age;
+  document.getElementById("editItemLookingFor").value = item.looking_for;
+  document.getElementById("editItemImage").value = item.image_url;
+  document.getElementById("editItemFile").value = "";
+
+  const preview = document.getElementById("editPreview");
+  preview.src = item.image_url;
+  preview.classList.remove("hidden");
+
+  document.getElementById("editModal").classList.remove("hidden");
+}
+
+async function deleteItem(itemId) {
+  if (!confirm("Точно удалить эту вещь?")) return;
+
+  await fetch(`/api/items/${itemId}?user_id=${currentUserId}`, {
+    method: "DELETE",
+  });
+
+  await loadItems();
+  if (!profileView.classList.contains("hidden")) {
+    await loadProfile();
+  }
 }
 
 async function toggleSave(itemId) {
@@ -135,7 +216,6 @@ async function loadProfile() {
   }
 }
 
-// События интерфейса
 userSelect.addEventListener("change", async () => {
   currentUserId = Number(userSelect.value);
   await loadItems();
@@ -198,6 +278,7 @@ document.querySelectorAll(".ptab").forEach((tab) => {
 });
 
 document.getElementById("openAddModalBtn").addEventListener("click", () => {
+  document.getElementById("addPreview").classList.add("hidden");
   document.getElementById("addModal").classList.remove("hidden");
 });
 
@@ -209,6 +290,11 @@ document.querySelectorAll(".close-btn").forEach((btn) => {
 
 document.getElementById("addItemForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const uploadedUrl = await uploadSelectedFile(
+    document.getElementById("itemFile"),
+  );
+  const imageUrl = uploadedUrl || document.getElementById("itemImage").value;
+
   const payload = {
     owner_id: currentUserId,
     title: document.getElementById("itemTitle").value,
@@ -217,7 +303,7 @@ document.getElementById("addItemForm").addEventListener("submit", async (e) => {
     condition: document.getElementById("itemCondition").value,
     age: document.getElementById("itemAge").value,
     looking_for: document.getElementById("itemLookingFor").value,
-    image_url: document.getElementById("itemImage").value,
+    image_url: imageUrl,
   };
 
   await fetch("/api/items", {
@@ -227,9 +313,45 @@ document.getElementById("addItemForm").addEventListener("submit", async (e) => {
   });
 
   e.target.reset();
+  document.getElementById("addPreview").classList.add("hidden");
   document.getElementById("addModal").classList.add("hidden");
   await loadItems();
 });
+
+document
+  .getElementById("editItemForm")
+  .addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const itemId = Number(document.getElementById("editItemId").value);
+    const uploadedUrl = await uploadSelectedFile(
+      document.getElementById("editItemFile"),
+    );
+    const imageUrl =
+      uploadedUrl || document.getElementById("editItemImage").value;
+
+    const payload = {
+      owner_id: currentUserId,
+      title: document.getElementById("editItemTitle").value,
+      description: document.getElementById("editItemDesc").value,
+      category: document.getElementById("editItemCategory").value,
+      condition: document.getElementById("editItemCondition").value,
+      age: document.getElementById("editItemAge").value,
+      looking_for: document.getElementById("editItemLookingFor").value,
+      image_url: imageUrl,
+    };
+
+    await fetch(`/api/items/${itemId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    document.getElementById("editModal").classList.add("hidden");
+    await loadItems();
+    if (!profileView.classList.contains("hidden")) {
+      await loadProfile();
+    }
+  });
 
 document.getElementById("swapForm").addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -31,7 +31,6 @@
     </header>
 
     <main class="container">
-      <!-- Главная лента -->
       <section id="feedView">
         <div class="hero">
           <h2>Меняй ненужное на нужное без денег</h2>
@@ -57,7 +56,6 @@
         <div id="itemsGrid" class="items-grid"></div>
       </section>
 
-      <!-- Личный кабинет -->
       <section id="profileView" class="hidden">
         <div class="profile-header">
           <div>
@@ -135,13 +133,88 @@
               required
             />
           </div>
+
+          <label class="file-picker">
+            <span>📷 Выбрать фото из галереи / файлов</span>
+            <input type="file" id="itemFile" accept="image/*" />
+          </label>
+          <img id="addPreview" class="img-preview hidden" alt="Превью" />
           <input
-            type="url"
+            type="text"
             id="itemImage"
-            placeholder="Ссылка на фото (необязательно)"
+            placeholder="Или вставьте ссылку на фото (необязательно)"
           />
+
           <button type="submit" class="btn btn-primary full">
             Опубликовать
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Модалка редактирования вещи -->
+    <div id="editModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Редактировать вещь</h3>
+          <button class="close-btn" data-close="editModal">✕</button>
+        </div>
+        <form id="editItemForm">
+          <input type="hidden" id="editItemId" />
+          <input
+            type="text"
+            id="editItemTitle"
+            placeholder="Название вещи"
+            required
+          />
+          <textarea
+            id="editItemDesc"
+            rows="3"
+            placeholder="Описание и особенности"
+            required
+          ></textarea>
+          <div class="row-2">
+            <select id="editItemCategory" required>
+              <option value="Электроника">Электроника</option>
+              <option value="Книги">Книги</option>
+              <option value="Для дома">Для дома</option>
+              <option value="Одежда">Одежда</option>
+              <option value="Другое">Другое</option>
+            </select>
+            <select id="editItemCondition" required>
+              <option value="Новое">Новое</option>
+              <option value="Отличное">Отличное</option>
+              <option value="Хорошее">Хорошее</option>
+            </select>
+          </div>
+          <div class="row-2">
+            <input
+              type="text"
+              id="editItemAge"
+              placeholder="Сколько в использовании"
+              required
+            />
+            <input
+              type="text"
+              id="editItemLookingFor"
+              placeholder="На что хотите обменять?"
+              required
+            />
+          </div>
+
+          <label class="file-picker">
+            <span>📷 Загрузить новое фото из галереи / файлов</span>
+            <input type="file" id="editItemFile" accept="image/*" />
+          </label>
+          <img id="editPreview" class="img-preview hidden" alt="Превью" />
+          <input
+            type="text"
+            id="editItemImage"
+            placeholder="Или ссылка на фото"
+          />
+
+          <button type="submit" class="btn btn-primary full">
+            Сохранить изменения
           </button>
         </form>
       </div>

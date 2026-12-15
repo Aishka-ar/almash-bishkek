@@ -1,6 +1,7 @@
 import os
+import uuid
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -15,7 +16,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="ALMASH API", lifespan=lifespan)
 
-FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
+BASE_DIR = os.path.dirname(__file__)
+FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "frontend"))
+UPLOADS_DIR = os.path.abspath(os.path.join(BASE_DIR, "uploads"))
+os.makedirs(UPLOADS_DIR, exist_ok=True)
 
 
 class ItemCreate(BaseModel):
@@ -26,7 +30,7 @@ class ItemCreate(BaseModel):
     age: str
     condition: str
     looking_for: str
-    image_url: str
+    image_url: str = ""
 
 
 class SaveToggle(BaseModel):
@@ -38,6 +42,22 @@ class SwapCreate(BaseModel):
     from_user_id: int
     target_item_id: int
     offered_item_text: str
+
+
+@app.post("/api/upload")
+async def upload_image(file: UploadFile = File(...)):
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+        raise HTTPException(status_code=400, detail="Поддерживаются только изображения (JPG, PNG, WEBP)")
+
+    filename = f"{uuid.uuid4().hex}{ext}"
+    filepath = os.path.join(UPLOADS_DIR, filename)
+
+    content = await file.read()
+    with open(filepath, "wb") as f:
+        f.write(content)
+
+    return {"url": f"/uploads/{filename}"}
 
 
 @app.get("/api/users")
@@ -145,6 +165,52 @@ def create_item(item: ItemCreate):
     return {"status": "ok", "id": new_id}
 
 
+@app.put("/api/items/{item_id}")
+def update_item(item_id: int, item: ItemCreate):
+    conn = get_connection()
+    cursor = conn.cursor()
+    existing = cursor.execute(
+        "SELECT owner_id, image_url FROM items WHERE id = ?", (item_id,)
+    ).fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Вещь не найдена")
+    if existing["owner_id"] != item.owner_id:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Можно редактировать только свои вещи")
+
+    image = item.image_url.strip() or existing["image_url"]
+    cursor.execute(
+        """UPDATE items
+           SET title = ?, description = ?, category = ?, age = ?, condition = ?, looking_for = ?, image_url = ?
+           WHERE id = ?""",
+        (item.title, item.description, item.category, item.age, item.condition, item.looking_for, image, item_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "ok"}
+
+
+@app.delete("/api/items/{item_id}")
+def delete_item(item_id: int, user_id: int):
+    conn = get_connection()
+    cursor = conn.cursor()
+    existing = cursor.execute(
+        "SELECT owner_id FROM items WHERE id = ?", (item_id,)
+    ).fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Вещь не найдена")
+    if existing["owner_id"] != user_id:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Можно удалять только свои вещи")
+
+    cursor.execute("DELETE FROM items WHERE id = ?", (item_id,))
+    conn.commit()
+    conn.close()
+    return {"status": "ok"}
+
+
 @app.post("/api/saved/toggle")
 def toggle_saved(data: SaveToggle):
     conn = get_connection()
@@ -183,6 +249,7 @@ def create_swap(swap: SwapCreate):
     return {"status": "ok"}
 
 
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 
