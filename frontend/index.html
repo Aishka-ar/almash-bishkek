@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ALMASH — Обмен вещами в Бишкеке</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand" id="logoBtn">
+          <span class="brand-badge">♻️</span>
+          <div>
+            <h1>ALMASH</h1>
+            <p>Обмен вещами • Бишкек</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <label class="user-switcher">
+            <span>Аккаунт:</span>
+            <select id="currentUserSelect"></select>
+          </label>
+          <button class="btn btn-outline" id="profileTabBtn">👤 Профиль</button>
+          <button class="btn btn-primary" id="openAddModalBtn">
+            + Добавить вещь
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Главная лента -->
+      <section id="feedView">
+        <div class="hero">
+          <h2>Меняй ненужное на нужное без денег</h2>
+          <p>Платформа бартерного обмена для жителей и студентов Бишкека</p>
+          <div class="search-bar">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Поиск: лампа, книга по Python, мышь..."
+            />
+          </div>
+        </div>
+
+        <div class="categories" id="categoryBar">
+          <button class="cat-btn active" data-cat="Все">Все</button>
+          <button class="cat-btn" data-cat="Электроника">Электроника</button>
+          <button class="cat-btn" data-cat="Книги">Книги</button>
+          <button class="cat-btn" data-cat="Для дома">Для дома</button>
+          <button class="cat-btn" data-cat="Одежда">Одежда</button>
+          <button class="cat-btn" data-cat="Другое">Другое</button>
+        </div>
+
+        <div id="itemsGrid" class="items-grid"></div>
+      </section>
+
+      <!-- Личный кабинет -->
+      <section id="profileView" class="hidden">
+        <div class="profile-header">
+          <div>
+            <h2 id="profileName">Профиль</h2>
+            <p id="profileMeta"></p>
+          </div>
+          <button class="btn btn-outline" id="backToFeedBtn">
+            ← Назад к ленте
+          </button>
+        </div>
+
+        <div class="profile-tabs">
+          <button class="ptab active" data-ptab="myItems">
+            Мои вещи (<span id="myCount">0</span>)
+          </button>
+          <button class="ptab" data-ptab="savedItems">
+            Сохранённые (<span id="savedCount">0</span>)
+          </button>
+          <button class="ptab" data-ptab="swaps">
+            Предложения обмена (<span id="swapsCount">0</span>)
+          </button>
+        </div>
+
+        <div id="myItemsPanel" class="items-grid"></div>
+        <div id="savedItemsPanel" class="items-grid hidden"></div>
+        <div id="swapsPanel" class="swaps-list hidden"></div>
+      </section>
+    </main>
+
+    <!-- Модалка добавления вещи -->
+    <div id="addModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Добавить вещь для обмена</h3>
+          <button class="close-btn" data-close="addModal">✕</button>
+        </div>
+        <form id="addItemForm">
+          <input
+            type="text"
+            id="itemTitle"
+            placeholder="Название вещи (например: Настольная лампа)"
+            required
+          />
+          <textarea
+            id="itemDesc"
+            rows="3"
+            placeholder="Описание и особенности"
+            required
+          ></textarea>
+          <div class="row-2">
+            <select id="itemCategory" required>
+              <option value="Электроника">Электроника</option>
+              <option value="Книги">Книги</option>
+              <option value="Для дома">Для дома</option>
+              <option value="Одежда">Одежда</option>
+              <option value="Другое">Другое</option>
+            </select>
+            <select id="itemCondition" required>
+              <option value="Новое">Новое</option>
+              <option value="Отличное">Отличное</option>
+              <option value="Хорошее">Хорошее</option>
+            </select>
+          </div>
+          <div class="row-2">
+            <input
+              type="text"
+              id="itemAge"
+              placeholder="Сколько в использовании (напр. 6 мес.)"
+              required
+            />
+            <input
+              type="text"
+              id="itemLookingFor"
+              placeholder="На что хотите обменять?"
+              required
+            />
+          </div>
+          <input
+            type="url"
+            id="itemImage"
+            placeholder="Ссылка на фото (необязательно)"
+          />
+          <button type="submit" class="btn btn-primary full">
+            Опубликовать
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Модалка предложения обмена -->
+    <div id="swapModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Предложить обмен</h3>
+          <button class="close-btn" data-close="swapModal">✕</button>
+        </div>
+        <p class="swap-target">
+          Вы хотите получить: <strong id="swapTargetTitle"></strong>
+        </p>
+        <form id="swapForm">
+          <input type="hidden" id="swapTargetId" />
+          <textarea
+            id="swapOfferText"
+            rows="3"
+            placeholder="Опишите, что предлагаете взамен и в каком районе Бишкека удобно встретиться..."
+            required
+          ></textarea>
+          <button type="submit" class="btn btn-primary full">
+            Отправить предложение
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
