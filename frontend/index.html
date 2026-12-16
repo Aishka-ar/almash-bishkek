@@ -4,33 +4,66 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ALMASH — Обмен вещами в Бишкеке</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body>
+    <!-- Шапка -->
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="brand" id="logoBtn">
-          <span class="brand-badge">♻️</span>
-          <div>
-            <h1>ALMASH</h1>
-            <p>Обмен вещами • Бишкек</p>
-          </div>
+          <div class="brand-icon">♻️</div>
+          <span class="brand-name">ALMASH</span>
+        </div>
+
+        <div class="header-search">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="searchInput"
+            data-i18n-placeholder="search_placeholder"
+            placeholder="Поиск вещей для обмена в Бишкеке..."
+          />
         </div>
 
         <div class="topbar-actions">
-          <label class="user-switcher">
-            <span>Аккаунт:</span>
-            <select id="currentUserSelect"></select>
-          </label>
+          <div class="lang-switcher" id="langSwitcher">
+            <button type="button" class="lang-btn active" data-lang="ru">
+              RU
+            </button>
+            <button type="button" class="lang-btn" data-lang="ky">KY</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+
+          <select
+            id="currentUserSelect"
+            class="user-select"
+            title="Аккаунт"
+          ></select>
           <button
-            class="btn btn-outline"
+            class="btn btn-ghost"
             id="openRegisterModalBtn"
-            title="Создать новый аккаунт"
+            data-i18n="btn_new_account"
           >
             + Аккаунт
           </button>
-          <button class="btn btn-outline" id="profileTabBtn">👤 Профиль</button>
-          <button class="btn btn-primary" id="openAddModalBtn">
+          <button
+            class="btn btn-ghost"
+            id="profileTabBtn"
+            data-i18n="btn_profile"
+          >
+            👤 Профиль
+          </button>
+          <button
+            class="btn btn-orange"
+            id="openAddModalBtn"
+            data-i18n="btn_add_listing"
+          >
             + Добавить вещь
           </button>
         </div>
@@ -38,67 +71,205 @@
     </header>
 
     <main class="container">
+      <!-- Главная страница -->
       <section id="feedView">
-        <div class="hero">
-          <h2>Меняй ненужное на нужное без денег</h2>
-          <p>Платформа бартерного обмена для жителей и студентов Бишкека</p>
-          <div class="search-bar">
-            <input
-              type="text"
-              id="searchInput"
-              placeholder="Поиск: лампа, книга по Python, мышь..."
+        <!-- Hero-баннер -->
+        <div class="hero-card">
+          <div class="hero-left">
+            <span class="hero-eyebrow" data-i18n="hero_eyebrow"
+              >ЭКО-СООБЩЕСТВО БИШКЕКА</span
+            >
+            <h1 data-i18n="hero_title">
+              Хорошие вещи заслуживают второй жизни.
+            </h1>
+            <p data-i18n="hero_subtitle">
+              Меняйте то, что уже не используете, на то, что нужно прямо сейчас
+              — без денег, прямо в вашем районе Бишкека.
+            </p>
+            <div class="hero-btns">
+              <button
+                class="btn btn-primary"
+                id="scrollCatalogBtn"
+                data-i18n="hero_cta_browse"
+              >
+                Смотреть вещи →
+              </button>
+              <button
+                class="btn btn-outline"
+                id="heroAddBtn"
+                data-i18n="hero_cta_add"
+              >
+                + Разместить вещь
+              </button>
+            </div>
+          </div>
+          <div class="hero-right">
+            <img
+              src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=900&q=80"
+              alt="Уютный интерьер и вещи"
             />
+            <div class="hero-floating-badge" data-i18n="hero_badge">
+              🌱 0 сом • Только честный бартер
+            </div>
           </div>
         </div>
 
-        <div class="feed-controls">
-          <div class="feed-modes">
-            <button class="mode-btn active" id="modeAllBtn">
-              Все объявления
+        <!-- Сетка категорий -->
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <span class="section-eyebrow" data-i18n="cat_eyebrow"
+                >КАТАЛОГ</span
+              >
+              <h2 class="rounded-heading" data-i18n="cat_title">
+                Выбор по категориям
+              </h2>
+            </div>
+          </div>
+
+          <div class="category-cards" id="categoryBar">
+            <button class="cat-card active" data-cat="Все">
+              <span class="cat-ico">🌿</span>
+              <span class="cat-label" data-i18n="cat_all">Все вещи</span>
             </button>
-            <button class="mode-btn" id="modeForYouBtn">✨ Для вас</button>
-          </div>
-
-          <div class="categories" id="categoryBar">
-            <button class="cat-btn active" data-cat="Все">Все</button>
-            <button class="cat-btn" data-cat="Электроника">Электроника</button>
-            <button class="cat-btn" data-cat="Книги">Книги</button>
-            <button class="cat-btn" data-cat="Для дома">Для дома</button>
-            <button class="cat-btn" data-cat="Одежда">Одежда</button>
-            <button class="cat-btn" data-cat="Другое">Другое</button>
+            <button class="cat-card" data-cat="Для дома">
+              <span class="cat-ico">🛋️</span>
+              <span class="cat-label" data-i18n="cat_home">Для дома</span>
+            </button>
+            <button class="cat-card" data-cat="Электроника">
+              <span class="cat-ico">💻</span>
+              <span class="cat-label" data-i18n="cat_electronics"
+                >Электроника</span
+              >
+            </button>
+            <button class="cat-card" data-cat="Одежда">
+              <span class="cat-ico">🧥</span>
+              <span class="cat-label" data-i18n="cat_clothing">Одежда</span>
+            </button>
+            <button class="cat-card" data-cat="Книги">
+              <span class="cat-ico">📚</span>
+              <span class="cat-label" data-i18n="cat_books">Книги и учёба</span>
+            </button>
+            <button class="cat-card" data-cat="Другое">
+              <span class="cat-ico">🚲</span>
+              <span class="cat-label" data-i18n="cat_other"
+                >Спорт и другое</span
+              >
+            </button>
           </div>
         </div>
 
-        <div id="forYouBanner" class="rec-banner hidden">
-          <span
-            >✨ <strong>Умная лента:</strong> сортировка по вашим
-            лайкам/закладкам, запросам обмена и району Бишкека.</span
+        <!-- Лента находок в Бишкеке -->
+        <div class="section-block" id="catalogSection">
+          <div class="section-head">
+            <div>
+              <h2 class="fresh-title" data-i18n="feed_title">
+                Свежие находки в Бишкеке
+              </h2>
+              <p class="section-sub" data-i18n="feed_subtitle">
+                Вещи, которые ищут нового владельца
+              </p>
+            </div>
+
+            <div class="feed-modes">
+              <button
+                class="mode-pill active"
+                id="modeAllBtn"
+                data-i18n="mode_all"
+              >
+                Все
+              </button>
+              <button
+                class="mode-pill"
+                id="modeForYouBtn"
+                data-i18n="mode_for_you"
+              >
+                ✨ Для вас
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="forYouBanner"
+            class="rec-banner hidden"
+            data-i18n="rec_banner"
           >
+            ✨ Умная лента: подбор по вашим лайкам, запросам обмена и району
+            Бишкека.
+          </div>
+
+          <div id="itemsGrid" class="items-grid"></div>
         </div>
 
-        <div id="itemsGrid" class="items-grid"></div>
+        <!-- Как это работает -->
+        <div class="how-section">
+          <span class="section-eyebrow" data-i18n="how_eyebrow"
+            >КАК ЭТО РАБОТАЕТ</span
+          >
+          <h2 class="rounded-heading" data-i18n="how_title">
+            Дайте хорошим вещам вторую жизнь
+          </h2>
+          <div class="how-grid">
+            <div class="how-card">
+              <div class="how-ico">📸</div>
+              <h3 data-i18n="how_1_title">1. Опубликуйте вещь</h3>
+              <p data-i18n="how_1_desc">
+                Загрузите фото из галереи и укажите, что хотели бы получить
+                взамен.
+              </p>
+            </div>
+            <div class="how-card">
+              <div class="how-ico">🤝</div>
+              <h3 data-i18n="how_2_title">2. Предложите обмен</h3>
+              <p data-i18n="how_2_desc">
+                Выберите подходящую вещь в ленте «Для вас» и отправьте
+                предложение владельцу.
+              </p>
+            </div>
+            <div class="how-card">
+              <div class="how-ico">📍</div>
+              <h3 data-i18n="how_3_title">3. Встретьтесь в Бишкеке</h3>
+              <p data-i18n="how_3_desc">
+                Договоритесь о встрече в удобном районе без лишних трат и
+                доставки.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
+      <!-- Профиль пользователя -->
       <section id="profileView" class="hidden">
         <div class="profile-header">
           <div>
-            <h2 id="profileName">Профиль</h2>
+            <h2 id="profileName" class="rounded-heading">Профиль</h2>
             <p id="profileMeta"></p>
           </div>
-          <button class="btn btn-outline" id="backToFeedBtn">
+          <button
+            class="btn btn-outline"
+            id="backToFeedBtn"
+            data-i18n="btn_back"
+          >
             ← Назад к ленте
           </button>
         </div>
 
         <div class="profile-tabs">
           <button class="ptab active" data-ptab="myItems">
-            Мои вещи (<span id="myCount">0</span>)
+            <span data-i18n="tab_my">Мои вещи</span> (<span id="myCount">0</span
+            >)
           </button>
           <button class="ptab" data-ptab="savedItems">
-            Сохранённые (<span id="savedCount">0</span>)
+            <span data-i18n="tab_saved">Сохранённые</span> (<span
+              id="savedCount"
+              >0</span
+            >)
           </button>
           <button class="ptab" data-ptab="swaps">
-            Предложения обмена (<span id="swapsCount">0</span>)
+            <span data-i18n="tab_swaps">Предложения обмена</span> (<span
+              id="swapsCount"
+              >0</span
+            >)
           </button>
         </div>
 
@@ -108,23 +279,37 @@
       </section>
     </main>
 
-    <!-- Модалка регистрации нового аккаунта -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="brand">
+          <div class="brand-icon">♻️</div>
+          <span class="brand-name">ALMASH</span>
+        </div>
+        <p data-i18n="footer_text">
+          Платформа осознанного бартерного обмена • Сделано для Бишкека
+        </p>
+      </div>
+    </footer>
+
+    <!-- Модалка регистрации -->
     <div id="registerModal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-head">
-          <h3>Новый аккаунт</h3>
+          <h3 data-i18n="modal_reg_title">Новый аккаунт</h3>
           <button class="close-btn" data-close="registerModal">✕</button>
         </div>
         <form id="registerForm">
           <input
             type="text"
             id="regFullName"
-            placeholder="Имя и фамилия (например: Айша Абдрашидова)"
+            data-i18n-placeholder="reg_name_ph"
+            placeholder="Имя и фамилия"
             required
           />
           <input
             type="text"
             id="regUsername"
+            data-i18n-placeholder="reg_user_ph"
             placeholder="Никнейм (например: aisha_kg)"
             required
           />
@@ -134,7 +319,11 @@
             <option value="Свердловский район">Свердловский район</option>
             <option value="Первомайский район">Первомайский район</option>
           </select>
-          <button type="submit" class="btn btn-primary full">
+          <button
+            type="submit"
+            class="btn btn-primary full"
+            data-i18n="reg_submit"
+          >
             Создать и войти
           </button>
         </form>
@@ -145,28 +334,30 @@
     <div id="addModal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-head">
-          <h3>Добавить вещь для обмена</h3>
+          <h3 data-i18n="modal_add_title">Добавить вещь для обмена</h3>
           <button class="close-btn" data-close="addModal">✕</button>
         </div>
         <form id="addItemForm">
           <input
             type="text"
             id="itemTitle"
+            data-i18n-placeholder="item_title_ph"
             placeholder="Название вещи (например: Настольная лампа)"
             required
           />
           <textarea
             id="itemDesc"
             rows="3"
+            data-i18n-placeholder="item_desc_ph"
             placeholder="Описание и особенности"
             required
           ></textarea>
           <div class="row-2">
             <select id="itemCategory" required>
-              <option value="Электроника">Электроника</option>
-              <option value="Книги">Книги</option>
               <option value="Для дома">Для дома</option>
+              <option value="Электроника">Электроника</option>
               <option value="Одежда">Одежда</option>
+              <option value="Книги">Книги</option>
               <option value="Другое">Другое</option>
             </select>
             <select id="itemCondition" required>
@@ -179,62 +370,61 @@
             <input
               type="text"
               id="itemAge"
-              placeholder="Сколько в использовании (напр. 6 мес.)"
+              data-i18n-placeholder="item_age_ph"
+              placeholder="Срок использования (напр. 6 мес.)"
               required
             />
             <input
               type="text"
               id="itemLookingFor"
+              data-i18n-placeholder="item_want_ph"
               placeholder="На что хотите обменять?"
               required
             />
           </div>
 
           <label class="file-picker">
-            <span>📷 Выбрать фото из галереи / файлов</span>
+            <span data-i18n="pick_photo"
+              >📷 Выбрать фото из галереи / файлов</span
+            >
             <input type="file" id="itemFile" accept="image/*" />
           </label>
-          <img id="addPreview" class="img-preview hidden" alt="Превью" />
+          <img id="addPreview" class="img-preview hidden" alt="Preview" />
           <input
             type="text"
             id="itemImage"
+            data-i18n-placeholder="item_url_ph"
             placeholder="Или вставьте ссылку на фото (необязательно)"
           />
 
-          <button type="submit" class="btn btn-primary full">
+          <button
+            type="submit"
+            class="btn btn-orange full"
+            data-i18n="btn_publish"
+          >
             Опубликовать
           </button>
         </form>
       </div>
     </div>
 
-    <!-- Модалка редактирования вещи -->
+    <!-- Модалка редактирования -->
     <div id="editModal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-head">
-          <h3>Редактировать вещь</h3>
+          <h3 data-i18n="modal_edit_title">Редактировать вещь</h3>
           <button class="close-btn" data-close="editModal">✕</button>
         </div>
         <form id="editItemForm">
           <input type="hidden" id="editItemId" />
-          <input
-            type="text"
-            id="editItemTitle"
-            placeholder="Название вещи"
-            required
-          />
-          <textarea
-            id="editItemDesc"
-            rows="3"
-            placeholder="Описание и особенности"
-            required
-          ></textarea>
+          <input type="text" id="editItemTitle" required />
+          <textarea id="editItemDesc" rows="3" required></textarea>
           <div class="row-2">
             <select id="editItemCategory" required>
-              <option value="Электроника">Электроника</option>
-              <option value="Книги">Книги</option>
               <option value="Для дома">Для дома</option>
+              <option value="Электроника">Электроника</option>
               <option value="Одежда">Одежда</option>
+              <option value="Книги">Книги</option>
               <option value="Другое">Другое</option>
             </select>
             <select id="editItemCondition" required>
@@ -244,57 +434,55 @@
             </select>
           </div>
           <div class="row-2">
-            <input
-              type="text"
-              id="editItemAge"
-              placeholder="Сколько в использовании"
-              required
-            />
-            <input
-              type="text"
-              id="editItemLookingFor"
-              placeholder="На что хотите обменять?"
-              required
-            />
+            <input type="text" id="editItemAge" required />
+            <input type="text" id="editItemLookingFor" required />
           </div>
 
           <label class="file-picker">
-            <span>📷 Загрузить новое фото из галереи / файлов</span>
+            <span data-i18n="pick_new_photo"
+              >📷 Загрузить новое фото из галереи</span
+            >
             <input type="file" id="editItemFile" accept="image/*" />
           </label>
-          <img id="editPreview" class="img-preview hidden" alt="Превью" />
-          <input
-            type="text"
-            id="editItemImage"
-            placeholder="Или ссылка на фото"
-          />
+          <img id="editPreview" class="img-preview hidden" alt="Preview" />
+          <input type="text" id="editItemImage" />
 
-          <button type="submit" class="btn btn-primary full">
+          <button
+            type="submit"
+            class="btn btn-primary full"
+            data-i18n="btn_save_changes"
+          >
             Сохранить изменения
           </button>
         </form>
       </div>
     </div>
 
-    <!-- Модалка предложения обмена -->
+    <!-- Модалка обмена -->
     <div id="swapModal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-head">
-          <h3>Предложить обмен</h3>
+          <h3 data-i18n="modal_swap_title">Предложить обмен</h3>
           <button class="close-btn" data-close="swapModal">✕</button>
         </div>
         <p class="swap-target">
-          Вы хотите получить: <strong id="swapTargetTitle"></strong>
+          <span data-i18n="swap_target_label">Вы хотите получить:</span>
+          <strong id="swapTargetTitle"></strong>
         </p>
         <form id="swapForm">
           <input type="hidden" id="swapTargetId" />
           <textarea
             id="swapOfferText"
             rows="3"
+            data-i18n-placeholder="swap_offer_ph"
             placeholder="Опишите, что предлагаете взамен и в каком районе Бишкека удобно встретиться..."
             required
           ></textarea>
-          <button type="submit" class="btn btn-primary full">
+          <button
+            type="submit"
+            class="btn btn-orange full"
+            data-i18n="btn_send_swap"
+          >
             Отправить предложение
           </button>
         </form>
