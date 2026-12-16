@@ -22,6 +22,13 @@
             <span>Аккаунт:</span>
             <select id="currentUserSelect"></select>
           </label>
+          <button
+            class="btn btn-outline"
+            id="openRegisterModalBtn"
+            title="Создать новый аккаунт"
+          >
+            + Аккаунт
+          </button>
           <button class="btn btn-outline" id="profileTabBtn">👤 Профиль</button>
           <button class="btn btn-primary" id="openAddModalBtn">
             + Добавить вещь
@@ -44,13 +51,29 @@
           </div>
         </div>
 
-        <div class="categories" id="categoryBar">
-          <button class="cat-btn active" data-cat="Все">Все</button>
-          <button class="cat-btn" data-cat="Электроника">Электроника</button>
-          <button class="cat-btn" data-cat="Книги">Книги</button>
-          <button class="cat-btn" data-cat="Для дома">Для дома</button>
-          <button class="cat-btn" data-cat="Одежда">Одежда</button>
-          <button class="cat-btn" data-cat="Другое">Другое</button>
+        <div class="feed-controls">
+          <div class="feed-modes">
+            <button class="mode-btn active" id="modeAllBtn">
+              Все объявления
+            </button>
+            <button class="mode-btn" id="modeForYouBtn">✨ Для вас</button>
+          </div>
+
+          <div class="categories" id="categoryBar">
+            <button class="cat-btn active" data-cat="Все">Все</button>
+            <button class="cat-btn" data-cat="Электроника">Электроника</button>
+            <button class="cat-btn" data-cat="Книги">Книги</button>
+            <button class="cat-btn" data-cat="Для дома">Для дома</button>
+            <button class="cat-btn" data-cat="Одежда">Одежда</button>
+            <button class="cat-btn" data-cat="Другое">Другое</button>
+          </div>
+        </div>
+
+        <div id="forYouBanner" class="rec-banner hidden">
+          <span
+            >✨ <strong>Умная лента:</strong> сортировка по вашим
+            лайкам/закладкам, запросам обмена и району Бишкека.</span
+          >
         </div>
 
         <div id="itemsGrid" class="items-grid"></div>
@@ -84,6 +107,39 @@
         <div id="swapsPanel" class="swaps-list hidden"></div>
       </section>
     </main>
+
+    <!-- Модалка регистрации нового аккаунта -->
+    <div id="registerModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>Новый аккаунт</h3>
+          <button class="close-btn" data-close="registerModal">✕</button>
+        </div>
+        <form id="registerForm">
+          <input
+            type="text"
+            id="regFullName"
+            placeholder="Имя и фамилия (например: Айша Абдрашидова)"
+            required
+          />
+          <input
+            type="text"
+            id="regUsername"
+            placeholder="Никнейм (например: aisha_kg)"
+            required
+          />
+          <select id="regDistrict" required>
+            <option value="Октябрьский район">Октябрьский район</option>
+            <option value="Ленинский район">Ленинский район</option>
+            <option value="Свердловский район">Свердловский район</option>
+            <option value="Первомайский район">Первомайский район</option>
+          </select>
+          <button type="submit" class="btn btn-primary full">
+            Создать и войти
+          </button>
+        </form>
+      </div>
+    </div>
 
     <!-- Модалка добавления вещи -->
     <div id="addModal" class="modal hidden">

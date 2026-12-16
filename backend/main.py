@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, UploadFile, File
@@ -20,6 +21,12 @@ BASE_DIR = os.path.dirname(__file__)
 FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "frontend"))
 UPLOADS_DIR = os.path.abspath(os.path.join(BASE_DIR, "uploads"))
 os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+
+class UserCreate(BaseModel):
+    full_name: str
+    username: str
+    district: str
 
 
 class ItemCreate(BaseModel):
@@ -44,6 +51,104 @@ class SwapCreate(BaseModel):
     offered_item_text: str
 
 
+STOP_WORDS = {
+    "для", "или", "без", "при", "над", "под", "про", "как", "что", "это",
+    "взамен", "хочу", "вещь", "очень", "хорошем", "отличном", "новое", "состояние"
+}
+
+
+def extract_keywords(text: str) -> set[str]:
+    words = re.findall(r"[а-яёa-z0-9]{3,}", text.lower())
+    return {w for w in words if w not in STOP_WORDS}
+
+
+def compute_recommendations(conn, user_id: int, items: list[dict]) -> list[dict]:
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    user_district = user["district"] if user else ""
+
+    # Сигналы пользователя: сохранённые вещи (вес x3) + отправленные обмены (вес x2) + свои вещи (вес x1)
+    saved_items = conn.execute(
+        """SELECT items.title, items.description, items.category, items.looking_for
+           FROM saved_items JOIN items ON saved_items.item_id = items.id
+           WHERE saved_items.user_id = ?""",
+        (user_id,),
+    ).fetchall()
+
+    swapped_items = conn.execute(
+        """SELECT items.title, items.description, items.category, items.looking_for
+           FROM swaps JOIN items ON swaps.target_item_id = items.id
+           WHERE swaps.from_user_id = ?""",
+        (user_id,),
+    ).fetchall()
+
+    my_items = conn.execute(
+        """SELECT title, description, category, looking_for
+           FROM items WHERE owner_id = ?""",
+        (user_id,),
+    ).fetchall()
+
+    cat_weights: dict[str, int] = {}
+    keyword_weights: dict[str, int] = {}
+    desired_keywords: set[str] = set()
+
+    for row in saved_items:
+        cat_weights[row["category"]] = cat_weights.get(row["category"], 0) + 4
+        for kw in extract_keywords(f"{row['title']} {row['description']}"):
+            keyword_weights[kw] = keyword_weights.get(kw, 0) + 3
+
+    for row in swapped_items:
+        cat_weights[row["category"]] = cat_weights.get(row["category"], 0) + 3
+        for kw in extract_keywords(f"{row['title']} {row['description']}"):
+            keyword_weights[kw] = keyword_weights.get(kw, 0) + 2
+
+    # Что пользователь сам ищет взамен за свои вещи
+    for row in my_items:
+        desired_keywords |= extract_keywords(row["looking_for"])
+
+    scored = []
+    for item in items:
+        score = 0
+        reasons = []
+
+        # Не продвигаем собственные вещи в персональной ленте
+        if item["owner_id"] == user_id:
+            item["rec_score"] = -10
+            item["rec_reason"] = ""
+            scored.append(item)
+            continue
+
+        # 1. Совпадение по категории интересов
+        c_score = cat_weights.get(item["category"], 0)
+        if c_score > 0:
+            score += c_score
+            reasons.append(f"категория «{item['category']}»")
+
+        # 2. Совпадение по ключевым словам из лайков/закладок
+        item_words = extract_keywords(f"{item['title']} {item['description']}")
+        matched_kws = [w for w in item_words if w in keyword_weights]
+        if matched_kws:
+            score += sum(keyword_weights[w] for w in matched_kws)
+            reasons.append(f"похоже на сохранённое ({matched_kws[0]})")
+
+        # 3. Прямое совпадение с тем, что пользователь хочет получить взамен
+        want_matches = item_words & desired_keywords
+        if want_matches:
+            score += 5 * len(want_matches)
+            reasons.append(f"вы искали «{next(iter(want_matches))}»")
+
+        # 4. Локальный бонус за свой район Бишкека
+        if user_district and item["district"] == user_district:
+            score += 2
+            reasons.append("в вашем районе")
+
+        item["rec_score"] = score
+        item["rec_reason"] = " • ".join(reasons[:2]) if score > 0 else ""
+        scored.append(item)
+
+    scored.sort(key=lambda x: (x["rec_score"], x["id"]), reverse=True)
+    return scored
+
+
 @app.post("/api/upload")
 async def upload_image(file: UploadFile = File(...)):
     ext = os.path.splitext(file.filename or "")[1].lower()
@@ -63,9 +168,34 @@ async def upload_image(file: UploadFile = File(...)):
 @app.get("/api/users")
 def get_all_users():
     conn = get_connection()
-    users = conn.execute("SELECT * FROM users").fetchall()
+    users = conn.execute("SELECT * FROM users ORDER BY id ASC").fetchall()
     conn.close()
     return [dict(u) for u in users]
+
+
+@app.post("/api/users")
+def create_user(user: UserCreate):
+    clean_username = user.username.strip().lstrip("@")
+    if not user.full_name.strip() or not clean_username:
+        raise HTTPException(status_code=400, detail="Заполните имя и никнейм")
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    existing = cursor.execute(
+        "SELECT id FROM users WHERE username = ?", (clean_username,)
+    ).fetchone()
+    if existing:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Такой никнейм уже занят")
+
+    cursor.execute(
+        "INSERT INTO users (username, full_name, district) VALUES (?, ?, ?)",
+        (clean_username, user.full_name.strip(), user.district.strip() or "Октябрьский район"),
+    )
+    new_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return {"id": new_id, "username": clean_username, "full_name": user.full_name.strip(), "district": user.district}
 
 
 @app.get("/api/users/{user_id}/profile")
@@ -111,7 +241,7 @@ def get_user_profile(user_id: int):
 
 
 @app.get("/api/items")
-def get_items(category: str = "", search: str = "", user_id: int = 1):
+def get_items(category: str = "", search: str = "", user_id: int = 1, for_you: bool = False):
     conn = get_connection()
     query = """
         SELECT items.*, users.username, users.full_name, users.district
@@ -138,13 +268,18 @@ def get_items(category: str = "", search: str = "", user_id: int = 1):
     ).fetchall()
     saved_ids = {r["item_id"] for r in saved_rows}
 
-    conn.close()
-
     result = []
     for r in rows:
         item = dict(r)
         item["is_saved"] = item["id"] in saved_ids
+        item["rec_score"] = 0
+        item["rec_reason"] = ""
         result.append(item)
+
+    if for_you:
+        result = compute_recommendations(conn, user_id, result)
+
+    conn.close()
     return result
 
 

@@ -404,3 +404,54 @@ body {
   border-radius: 10px;
   border: 1px solid #d5dfd9;
 }
+.feed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.feed-modes {
+  display: flex;
+  gap: 8px;
+}
+
+.mode-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5d0;
+  background: #ffffff;
+  color: #1f2b25;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: #103b29;
+  color: #ffffff;
+  border-color: #103b29;
+}
+
+.rec-banner {
+  background: #eef9f3;
+  border: 1px solid #bfe3cf;
+  color: #124c34;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.rec-badge {
+  display: inline-block;
+  background: #fef6e4;
+  border: 1px solid #f3d79b;
+  color: #7c5200;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}

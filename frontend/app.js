@@ -1,6 +1,7 @@
 let currentUserId = 1;
 let currentCategory = "Все";
 let searchQuery = "";
+let isForYouMode = false;
 let loadedItemsMap = {};
 
 const userSelect = document.getElementById("currentUserSelect");
@@ -38,10 +39,7 @@ function bindPreview(fileInputId, previewImgId) {
   });
 }
 
-async function init() {
-  bindPreview("itemFile", "addPreview");
-  bindPreview("editItemFile", "editPreview");
-
+async function loadUsers(selectIdToKeep = null) {
   const res = await fetch("/api/users");
   const users = await res.json();
   userSelect.innerHTML = users
@@ -49,7 +47,16 @@ async function init() {
       (u) => `<option value="${u.id}">${u.full_name} (@${u.username})</option>`,
     )
     .join("");
+  if (selectIdToKeep) {
+    userSelect.value = String(selectIdToKeep);
+  }
   currentUserId = Number(userSelect.value);
+}
+
+async function init() {
+  bindPreview("itemFile", "addPreview");
+  bindPreview("editItemFile", "editPreview");
+  await loadUsers();
   await loadItems();
 }
 
@@ -58,6 +65,7 @@ async function loadItems() {
     category: currentCategory,
     search: searchQuery,
     user_id: currentUserId,
+    for_you: isForYouMode,
   });
   const res = await fetch(`/api/items?${params.toString()}`);
   const items = await res.json();
@@ -90,6 +98,11 @@ function renderCards(items, container, showActions = true) {
         footerAction = `<button class="btn btn-primary" onclick="openSwapModal(${item.id}, '${item.title.replace(/'/g, "\\'")}')">Обменять</button>`;
       }
 
+      const recBadge =
+        isForYouMode && item.rec_reason
+          ? `<div class="rec-badge">✨ Рекомендация (score ${item.rec_score}): ${item.rec_reason}</div>`
+          : "";
+
       return `
         <article class="card">
           <div class="card-img-wrap">
@@ -103,6 +116,7 @@ function renderCards(items, container, showActions = true) {
             }
           </div>
           <div class="card-body">
+            ${recBadge}
             <div class="card-tags">
               <span class="tag">${item.category}</span>
               <span class="tag">${item.condition}</span>
@@ -215,6 +229,55 @@ async function loadProfile() {
       .join("");
   }
 }
+
+// Переключатели ленты «Все объявления» / «Для вас»
+document.getElementById("modeAllBtn").addEventListener("click", async () => {
+  isForYouMode = false;
+  document.getElementById("modeAllBtn").classList.add("active");
+  document.getElementById("modeForYouBtn").classList.remove("active");
+  document.getElementById("forYouBanner").classList.add("hidden");
+  await loadItems();
+});
+
+document.getElementById("modeForYouBtn").addEventListener("click", async () => {
+  isForYouMode = true;
+  document.getElementById("modeForYouBtn").classList.add("active");
+  document.getElementById("modeAllBtn").classList.remove("active");
+  document.getElementById("forYouBanner").classList.remove("hidden");
+  await loadItems();
+});
+
+// Регистрация нового аккаунта
+document
+  .getElementById("openRegisterModalBtn")
+  .addEventListener("click", () => {
+    document.getElementById("registerModal").classList.remove("hidden");
+  });
+
+document
+  .getElementById("registerForm")
+  .addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: document.getElementById("regFullName").value,
+        username: document.getElementById("regUsername").value,
+        district: document.getElementById("regDistrict").value,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.detail || "Ошибка регистрации");
+      return;
+    }
+    const newUser = await res.json();
+    e.target.reset();
+    document.getElementById("registerModal").classList.add("hidden");
+    await loadUsers(newUser.id);
+    await loadItems();
+  });
 
 userSelect.addEventListener("change", async () => {
   currentUserId = Number(userSelect.value);
@@ -369,6 +432,7 @@ document.getElementById("swapForm").addEventListener("submit", async (e) => {
 
   document.getElementById("swapModal").classList.add("hidden");
   alert("Предложение обмена отправлено владельцу!");
+  await loadItems();
 });
 
 init();
