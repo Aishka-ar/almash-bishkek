@@ -7,7 +7,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from database import get_connection, init_db
-
+try:
+    from backend.database import get_connection, init_db
+except ModuleNotFoundError:
+    from database import get_connection, init_db
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
